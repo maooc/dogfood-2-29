@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛博朋克时钟仪表盘</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #00ff88;
+            --primary-glow: rgba(0, 255, 136, 0.6);
+            --secondary-color: #00ff88;
+            --bg-dark: #0a0a0f;
+            --bg-glass: rgba(20, 20, 35, 0.7);
+            --border-glass: rgba(255, 255, 255, 0.1);
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-dark);
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            cursor: pointer;
+            transition: background 0.5s ease;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at 20% 80%, rgba(0, 255, 136, 0.1) 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, rgba(0, 255, 136, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(0, 255, 136, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .grid-lines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .clock-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1;
+        }
+
+        .rings-container {
+            position: relative;
+            width: 400px;
+            height: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        @media (max-width: 480px) {
+            .rings-container {
+                width: 320px;
+                height: 320px;
+            }
+        }
+
+        .ring {
+            position: absolute;
+            border-radius: 50%;
+            background: transparent;
+        }
+
+        .ring svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .ring-seconds {
+            width: 100%;
+            height: 100%;
+        }
+
+        .ring-minutes {
+            width: 85%;
+            height: 85%;
+        }
+
+        .ring-hours {
+            width: 70%;
+            height: 70%;
+        }
+
+        .ring-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+        }
+
+        .ring-progress {
+            fill: none;
+            stroke: var(--primary-color);
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 8px var(--primary-glow));
+            transition: stroke 0.3s ease, filter 0.3s ease;
+        }
+
+        .ring-seconds .ring-bg,
+        .ring-seconds .ring-progress {
+            stroke-width: 2;
+        }
+
+        .ring-minutes .ring-bg,
+        .ring-minutes .ring-progress {
+            stroke-width: 3;
+        }
+
+        .ring-hours .ring-bg,
+        .ring-hours .ring-progress {
+            stroke-width: 4;
+        }
+
+        .ring-seconds .ring-progress {
+            stroke: var(--primary-color);
+        }
+
+        .ring-minutes .ring-progress {
+            stroke: color-mix(in srgb, var(--primary-color) 80%, #ffffff);
+        }
+
+        .ring-hours .ring-progress {
+            stroke: color-mix(in srgb, var(--primary-color) 60%, #ffffff);
+        }
+
+        .glass-panel {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px 50px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-radius: 20px;
+            border: 1px solid var(--border-glass);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        @media (max-width: 480px) {
+            .glass-panel {
+                padding: 20px 35px;
+            }
+        }
+
+        .digital-clock {
+            font-size: 4rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            text-shadow: 
+                0 0 10px var(--primary-glow),
+                0 0 20px var(--primary-glow),
+                0 0 40px var(--primary-glow);
+            letter-spacing: 4px;
+            transition: all 0.3s ease;
+            cursor: default;
+        }
+
+        @media (max-width: 480px) {
+            .digital-clock {
+                font-size: 2.8rem;
+                letter-spacing: 2px;
+            }
+        }
+
+        .digital-clock:hover {
+            transform: scale(1.05);
+            text-shadow: 
+                0 0 15px var(--primary-glow),
+                0 0 30px var(--primary-glow),
+                0 0 60px var(--primary-glow),
+                0 0 80px var(--primary-glow);
+        }
+
+        .date-display {
+            margin-top: 15px;
+            font-size: 1rem;
+            color: rgba(255, 255, 255, 0.6);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+        }
+
+        @media (max-width: 480px) {
+            .date-display {
+                font-size: 0.8rem;
+                letter-spacing: 2px;
+            }
+        }
+
+        .ring-labels {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .ring-label {
+            position: absolute;
+            font-size: 0.7rem;
+            color: var(--primary-color);
+            opacity: 0.7;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .label-seconds {
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .label-minutes {
+            top: 8%;
+            right: 12%;
+        }
+
+        .label-hours {
+            top: 16%;
+            right: 20%;
+        }
+
+        @media (max-width: 480px) {
+            .ring-label {
+                font-size: 0.6rem;
+            }
+        }
+
+        .theme-indicator {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 15px;
+            padding: 15px 25px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-radius: 30px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .theme-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            opacity: 0.4;
+            transition: all 0.3s ease;
+        }
+
+        .theme-dot.active {
+            opacity: 1;
+            box-shadow: 0 0 10px currentColor;
+        }
+
+        .theme-dot:nth-child(1) {
+            background: #00ff88;
+        }
+
+        .theme-dot:nth-child(2) {
+            background: #00d4ff;
+        }
+
+        .theme-dot:nth-child(3) {
+            background: #bf00ff;
+        }
+
+        .hint-text {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .particles {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .particle {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            opacity: 0;
+            animation: float 8s infinite;
+        }
+
+        @keyframes float {
+            0% {
+                opacity: 0;
+                transform: translateY(100vh) scale(0);
+            }
+            10% {
+                opacity: 0.6;
+            }
+            90% {
+                opacity: 0.6;
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(-100vh) scale(1);
+            }
+        }
+
+        .scanline {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.1) 2px,
+                rgba(0, 0, 0, 0.1) 4px
+            );
+            pointer-events: none;
+            z-index: 100;
+            opacity: 0.3;
+        }
+
+        .glitch-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 99;
+            opacity: 0;
+            background: var(--primary-color);
+            mix-blend-mode: overlay;
+        }
+
+        body.glitch .glitch-overlay {
+            animation: glitch 0.15s ease;
+        }
+
+        @keyframes glitch {
+            0% { opacity: 0; }
+            20% { opacity: 0.2; transform: translateX(-2px); }
+            40% { opacity: 0.1; transform: translateX(2px); }
+            60% { opacity: 0.15; transform: translateX(-1px); }
+            80% { opacity: 0.05; transform: translateX(1px); }
+            100% { opacity: 0; transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+    <div class="grid-lines"></div>
+    <div class="particles" id="particles"></div>
+    <div class="scanline"></div>
+    <div class="glitch-overlay"></div>
+
+    <p class="hint-text">点击任意位置切换主题</p>
+
+    <div class="clock-container">
+        <div class="rings-container">
+            <div class="ring-labels">
+                <span class="ring-label label-seconds">SEC</span>
+                <span class="ring-label label-minutes">MIN</span>
+                <span class="ring-label label-hours">HOUR</span>
+            </div>
+
+            <div class="ring ring-seconds">
+                <svg viewBox="0 0 200 200">
+                    <circle class="ring-bg" cx="100" cy="100" r="98"></circle>
+                    <circle class="ring-progress" cx="100" cy="100" r="98" 
+                            stroke-dasharray="615.75" stroke-dashoffset="615.75" id="seconds-ring"></circle>
+                </svg>
+            </div>
+
+            <div class="ring ring-minutes">
+                <svg viewBox="0 0 200 200">
+                    <circle class="ring-bg" cx="100" cy="100" r="98"></circle>
+                    <circle class="ring-progress" cx="100" cy="100" r="98" 
+                            stroke-dasharray="615.75" stroke-dashoffset="615.75" id="minutes-ring"></circle>
+                </svg>
+            </div>
+
+            <div class="ring ring-hours">
+                <svg viewBox="0 0 200 200">
+                    <circle class="ring-bg" cx="100" cy="100" r="98"></circle>
+                    <circle class="ring-progress" cx="100" cy="100" r="98" 
+                            stroke-dasharray="615.75" stroke-dashoffset="615.75" id="hours-ring"></circle>
+                </svg>
+            </div>
+
+            <div class="glass-panel">
+                <div class="digital-clock" id="digital-clock">00:00:00</div>
+                <div class="date-display" id="date-display">2024年01月01日 星期一</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="theme-indicator">
+        <div class="theme-dot active" data-theme="0"></div>
+        <div class="theme-dot" data-theme="1"></div>
+        <div class="theme-dot" data-theme="2"></div>
+    </div>
+
+    <script>
+        const themes = [
+            { name: 'neon-green', primary: '#00ff88', glow: 'rgba(0, 255, 136, 0.6)' },
+            { name: 'ice-blue', primary: '#00d4ff', glow: 'rgba(0, 212, 255, 0.6)' },
+            { name: 'electric-purple', primary: '#bf00ff', glow: 'rgba(191, 0, 255, 0.6)' }
+        ];
+
+        let currentTheme = 0;
+        const circumference = 2 * Math.PI * 98;
+
+        const digitalClock = document.getElementById('digital-clock');
+        const dateDisplay = document.getElementById('date-display');
+        const secondsRing = document.getElementById('seconds-ring');
+        const minutesRing = document.getElementById('minutes-ring');
+        const hoursRing = document.getElementById('hours-ring');
+        const themeDots = document.querySelectorAll('.theme-dot');
+
+        function setTheme(index) {
+            const theme = themes[index];
+            document.documentElement.style.setProperty('--primary-color', theme.primary);
+            document.documentElement.style.setProperty('--primary-glow', theme.glow);
+            
+            themeDots.forEach((dot, i) => {
+                dot.classList.toggle('active', i === index);
+            });
+
+            document.body.classList.add('glitch');
+            setTimeout(() => document.body.classList.remove('glitch'), 150);
+        }
+
+        function updateClock() {
+            const now = new Date();
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            const milliseconds = now.getMilliseconds();
+
+            const timeString = [
+                hours.toString().padStart(2, '0'),
+                minutes.toString().padStart(2, '0'),
+                seconds.toString().padStart(2, '0')
+            ].join(':');
+            
+            digitalClock.textContent = timeString;
+
+            const weekDays = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+            const year = now.getFullYear();
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            const weekDay = weekDays[now.getDay()];
+            
+            dateDisplay.textContent = `${year}年${month}月${day}日 ${weekDay}`;
+
+            const secondsProgress = (seconds + milliseconds / 1000) / 60;
+            const minutesProgress = (minutes + seconds / 60) / 60;
+            const hoursProgress = ((hours % 12) + minutes / 60) / 12;
+
+            const secondsOffset = circumference * (1 - secondsProgress);
+            const minutesOffset = circumference * (1 - minutesProgress);
+            const hoursOffset = circumference * (1 - hoursProgress);
+
+            secondsRing.style.strokeDashoffset = secondsOffset;
+            minutesRing.style.strokeDashoffset = minutesOffset;
+            hoursRing.style.strokeDashoffset = hoursOffset;
+
+            requestAnimationFrame(updateClock);
+        }
+
+        function createParticles() {
+            const container = document.getElementById('particles');
+            const particleCount = 30;
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'particle';
+                particle.style.left = Math.random() * 100 + '%';
+                particle.style.animationDelay = Math.random() * 8 + 's';
+                particle.style.animationDuration = (6 + Math.random() * 4) + 's';
+                container.appendChild(particle);
+            }
+        }
+
+        document.body.addEventListener('click', (e) => {
+            if (e.target.closest('.digital-clock')) return;
+            
+            currentTheme = (currentTheme + 1) % themes.length;
+            setTheme(currentTheme);
+        });
+
+        themeDots.forEach((dot, index) => {
+            dot.addEventListener('click', (e) => {
+                e.stopPropagation();
+                currentTheme = index;
+                setTheme(currentTheme);
+            });
+        });
+
+        createParticles();
+        setTheme(0);
+        updateClock();
+    </script>
+</body>
+</html>
