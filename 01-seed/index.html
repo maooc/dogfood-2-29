@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>赛博朋克时钟仪表盘</title>
+    <style>
+        :root {
+            --neon-green: #00ff88;
+            --neon-blue: #00d4ff;
+            --neon-purple: #bf00ff;
+            --current-color: var(--neon-green);
+            --bg-dark: #0a0a0f;
+            --bg-glass: rgba(10, 10, 15, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: var(--bg-dark);
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* 背景网格效果 */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: gridMove 20s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes gridMove {
+            0% { transform: perspective(500px) rotateX(60deg) translateY(0); }
+            100% { transform: perspective(500px) rotateX(60deg) translateY(50px); }
+        }
+
+        /* 主容器 */
+        .clock-container {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            background: var(--bg-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            box-shadow: 
+                0 0 40px rgba(0, 255, 136, 0.1),
+                inset 0 0 40px rgba(0, 0, 0, 0.5);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .clock-container:hover {
+            box-shadow: 
+                0 0 60px rgba(0, 255, 136, 0.2),
+                inset 0 0 60px rgba(0, 0, 0, 0.5);
+        }
+
+        /* SVG环形进度条容器 */
+        .svg-container {
+            position: relative;
+            width: 320px;
+            height: 320px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .svg-ring {
+            position: absolute;
+            transform: rotate(-90deg);
+            filter: drop-shadow(0 0 10px var(--current-color));
+        }
+
+        .ring-seconds {
+            width: 300px;
+            height: 300px;
+        }
+
+        .ring-minutes {
+            width: 260px;
+            height: 260px;
+        }
+
+        .ring-hours {
+            width: 220px;
+            height: 220px;
+        }
+
+        .ring-bg {
+            fill: none;
+            stroke: rgba(255, 255, 255, 0.05);
+            stroke-width: 4;
+        }
+
+        .ring-progress {
+            fill: none;
+            stroke: var(--current-color);
+            stroke-width: 4;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.3s ease;
+            opacity: 0.6;
+        }
+
+        /* 数字时钟 */
+        .digital-clock {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+            transition: all 0.3s ease;
+            padding: 20px 30px;
+            background: rgba(10, 10, 15, 0.8);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .digital-clock:hover {
+            transform: scale(1.05);
+            background: rgba(10, 10, 15, 0.9);
+        }
+
+        .time-display {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #ffffff;
+            text-shadow: 
+                0 0 5px #ffffff,
+                0 0 10px #ffffff,
+                0 0 20px var(--current-color),
+                0 0 40px var(--current-color),
+                0 0 60px var(--current-color);
+            letter-spacing: 5px;
+            transition: all 0.3s ease;
+            -webkit-text-stroke: 1px var(--current-color);
+        }
+
+        .digital-clock:hover .time-display {
+            text-shadow: 
+                0 0 10px #ffffff,
+                0 0 20px #ffffff,
+                0 0 30px var(--current-color),
+                0 0 50px var(--current-color),
+                0 0 80px var(--current-color);
+        }
+
+        .date-display {
+            font-size: 1rem;
+            color: #ffffff;
+            opacity: 0.9;
+            margin-top: 10px;
+            letter-spacing: 3px;
+            text-shadow: 
+                0 0 5px #ffffff,
+                0 0 10px var(--current-color),
+                0 0 20px var(--current-color);
+        }
+
+        /* 装饰元素 */
+        .corner-decoration {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border: 2px solid var(--current-color);
+            opacity: 0.5;
+        }
+
+        .corner-tl { top: 10px; left: 10px; border-right: none; border-bottom: none; }
+        .corner-tr { top: 10px; right: 10px; border-left: none; border-bottom: none; }
+        .corner-bl { bottom: 10px; left: 10px; border-right: none; border-top: none; }
+        .corner-br { bottom: 10px; right: 10px; border-left: none; border-top: none; }
+
+        /* 扫描线效果 */
+        .scanline {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--current-color), transparent);
+            opacity: 0.3;
+            animation: scan 3s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        /* 主题切换指示器 */
+        .theme-indicator {
+            position: fixed;
+            bottom: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+
+        .theme-dot {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .theme-dot.active {
+            transform: scale(1.3);
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .theme-green { background: var(--neon-green); color: var(--neon-green); }
+        .theme-blue { background: var(--neon-blue); color: var(--neon-blue); }
+        .theme-purple { background: var(--neon-purple); color: var(--neon-purple); }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .clock-container {
+                padding: 20px;
+                margin: 20px;
+            }
+
+            .svg-container {
+                width: 260px;
+                height: 260px;
+            }
+
+            .ring-seconds {
+                width: 240px;
+                height: 240px;
+            }
+
+            .ring-minutes {
+                width: 210px;
+                height: 210px;
+            }
+
+            .ring-hours {
+                width: 180px;
+                height: 180px;
+            }
+
+            .digital-clock {
+                padding: 15px 20px;
+            }
+
+            .time-display {
+                font-size: 2.5rem;
+                letter-spacing: 3px;
+            }
+
+            .date-display {
+                font-size: 0.8rem;
+            }
+        }
+
+        @media (max-width: 400px) {
+            .svg-container {
+                width: 220px;
+                height: 220px;
+            }
+
+            .ring-seconds {
+                width: 200px;
+                height: 200px;
+            }
+
+            .ring-minutes {
+                width: 175px;
+                height: 175px;
+            }
+
+            .ring-hours {
+                width: 150px;
+                height: 150px;
+            }
+
+            .digital-clock {
+                padding: 10px 15px;
+            }
+
+            .time-display {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="clock-container" id="clockContainer">
+        <div class="scanline"></div>
+        
+        <div class="corner-decoration corner-tl"></div>
+        <div class="corner-decoration corner-tr"></div>
+        <div class="corner-decoration corner-bl"></div>
+        <div class="corner-decoration corner-br"></div>
+
+        <div class="svg-container">
+            <!-- 秒环形进度条 -->
+            <svg class="svg-ring ring-seconds" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="45"></circle>
+                <circle class="ring-progress" id="secondsRing" cx="50" cy="50" r="45" 
+                    stroke-dasharray="283" stroke-dashoffset="283"></circle>
+            </svg>
+
+            <!-- 分环形进度条 -->
+            <svg class="svg-ring ring-minutes" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="45"></circle>
+                <circle class="ring-progress" id="minutesRing" cx="50" cy="50" r="45" 
+                    stroke-dasharray="283" stroke-dashoffset="283"></circle>
+            </svg>
+
+            <!-- 时环形进度条 -->
+            <svg class="svg-ring ring-hours" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="45"></circle>
+                <circle class="ring-progress" id="hoursRing" cx="50" cy="50" r="45" 
+                    stroke-dasharray="283" stroke-dashoffset="283"></circle>
+            </svg>
+
+            <!-- 数字时钟显示 -->
+            <div class="digital-clock" id="digitalClock">
+                <div class="time-display" id="timeDisplay">00:00:00</div>
+                <div class="date-display" id="dateDisplay">2024-01-01</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主题切换指示器 -->
+    <div class="theme-indicator">
+        <div class="theme-dot theme-green active" data-theme="green" title="荧光绿"></div>
+        <div class="theme-dot theme-blue" data-theme="blue" title="冰晶蓝"></div>
+        <div class="theme-dot theme-purple" data-theme="purple" title="电光紫"></div>
+    </div>
+
+    <script>
+        // 主题配置
+        const themes = {
+            green: '#00ff88',
+            blue: '#00d4ff',
+            purple: '#bf00ff'
+        };
+
+        let currentThemeIndex = 0;
+        const themeKeys = Object.keys(themes);
+
+        // DOM 元素
+        const root = document.documentElement;
+        const clockContainer = document.getElementById('clockContainer');
+        const timeDisplay = document.getElementById('timeDisplay');
+        const dateDisplay = document.getElementById('dateDisplay');
+        const secondsRing = document.getElementById('secondsRing');
+        const minutesRing = document.getElementById('minutesRing');
+        const hoursRing = document.getElementById('hoursRing');
+        const themeDots = document.querySelectorAll('.theme-dot');
+
+        // 环形周长
+        const circumference = 2 * Math.PI * 45;
+
+        // 更新时间
+        function updateTime() {
+            const now = new Date();
+            
+            // 获取时间组件
+            const hours = now.getHours();
+            const minutes = now.getMinutes();
+            const seconds = now.getSeconds();
+            const milliseconds = now.getMilliseconds();
+
+            // 更新数字显示
+            const timeString = [
+                hours.toString().padStart(2, '0'),
+                minutes.toString().padStart(2, '0'),
+                seconds.toString().padStart(2, '0')
+            ].join(':');
+            
+            timeDisplay.textContent = timeString;
+
+            // 更新日期显示
+            const dateString = [
+                now.getFullYear(),
+                (now.getMonth() + 1).toString().padStart(2, '0'),
+                now.getDate().toString().padStart(2, '0')
+            ].join('-');
+            
+            dateDisplay.textContent = dateString;
+
+            // 更新环形进度条
+            // 秒：包含毫秒以实现平滑动画
+            const secondsProgress = (seconds + milliseconds / 1000) / 60;
+            secondsRing.style.strokeDashoffset = circumference * (1 - secondsProgress);
+
+            // 分：包含秒以实现平滑动画
+            const minutesProgress = (minutes + seconds / 60) / 60;
+            minutesRing.style.strokeDashoffset = circumference * (1 - minutesProgress);
+
+            // 时：12小时制，包含分以实现平滑动画
+            const hours12 = hours % 12;
+            const hoursProgress = (hours12 + minutes / 60) / 12;
+            hoursRing.style.strokeDashoffset = circumference * (1 - hoursProgress);
+
+            requestAnimationFrame(updateTime);
+        }
+
+        // 切换主题
+        function switchTheme(themeIndex) {
+            currentThemeIndex = themeIndex % themeKeys.length;
+            const themeKey = themeKeys[currentThemeIndex];
+            const color = themes[themeKey];
+
+            // 更新CSS变量
+            root.style.setProperty('--current-color', color);
+
+            // 更新主题指示器
+            themeDots.forEach((dot, index) => {
+                dot.classList.toggle('active', index === currentThemeIndex);
+            });
+        }
+
+        // 点击容器切换主题
+        clockContainer.addEventListener('click', (e) => {
+            if (!e.target.closest('.theme-indicator')) {
+                switchTheme(currentThemeIndex + 1);
+            }
+        });
+
+        // 点击主题指示器切换主题
+        themeDots.forEach((dot, index) => {
+            dot.addEventListener('click', (e) => {
+                e.stopPropagation();
+                switchTheme(index);
+            });
+        });
+
+        // 初始化
+        function init() {
+            // 设置初始环形进度
+            secondsRing.style.strokeDasharray = circumference;
+            secondsRing.style.strokeDashoffset = circumference;
+            minutesRing.style.strokeDasharray = circumference;
+            minutesRing.style.strokeDashoffset = circumference;
+            hoursRing.style.strokeDasharray = circumference;
+            hoursRing.style.strokeDashoffset = circumference;
+
+            // 开始时间更新
+            requestAnimationFrame(updateTime);
+        }
+
+        // 启动时钟
+        init();
+    </script>
+</body>
+</html>
